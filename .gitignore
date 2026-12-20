@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+venv/
+
+# Local model assets & archives
+models/
+ASR/
+*.tar.bz2
+*.onnx
+*.onnx.data
+*.bin
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local notes / task drafts
+gemini-code-1797595687132.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
