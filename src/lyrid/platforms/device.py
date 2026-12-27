@@ -1,10 +1,8 @@
-"""Runtime device probing, CUDA DLL registration, and GPU/CPU resolution hooks."""
+"""Cross-platform GPU/CUDA probing and runtime resolution hooks."""
 
 from __future__ import annotations
 
 import ctypes
-import importlib.util
-import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,17 +10,12 @@ from pathlib import Path
 import ctranslate2
 import onnxruntime
 
+from . import get_platform_adapter
+
 DEVICE_CHOICES: tuple[str, ...] = ("auto", "cuda", "cpu")
 DEFAULT_DEVICE: str = "auto"
 
-CUDA_INSTALL_HINT: str = (
-    "uv pip install --python .venv\\Scripts\\python.exe "
-    "nvidia-cublas-cu12 nvidia-cudnn-cu12"
-)
-
-# Keep Windows DLL directory handles alive for the lifetime of the process.
-_DLL_DIR_HANDLES: list[object] = []
-_REGISTERED_DLL_DIRS: set[str] = set()
+CUDA_INSTALL_HINT: str = "uv sync --extra cuda"
 
 
 @dataclass(frozen=True)
@@ -39,67 +32,9 @@ class CudaStatus:
     install_hint: str = CUDA_INSTALL_HINT
 
 
-def register_cuda_dll_dirs() -> list[Path]:
-    """Register pip-installed NVIDIA CUDA/cuDNN or CUDA_PATH bin folders on Windows.
-
-    Safe to call multiple times; no-op on non-Windows platforms.
-    """
-    if sys.platform != "win32":
-        return []
-
-    candidates: list[Path] = []
-
-    # 1. Pip-installed nvidia-* wheels inside the active environment (site-packages/nvidia/*/bin)
-    nvidia_roots: list[Path] = []
-    spec = importlib.util.find_spec("nvidia")
-    if spec is not None and spec.submodule_search_locations:
-        nvidia_roots.extend(Path(p) for p in spec.submodule_search_locations)
-    venv_nvidia = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
-    if venv_nvidia.is_dir():
-        nvidia_roots.append(venv_nvidia)
-
-    seen_roots: set[str] = set()
-    for root in nvidia_roots:
-        key = str(root.resolve()).lower()
-        if key in seen_roots or not root.is_dir():
-            continue
-        seen_roots.add(key)
-        for sub in root.iterdir():
-            bin_dir = sub / "bin"
-            if bin_dir.is_dir():
-                candidates.append(bin_dir)
-
-    # 2. System CUDA_PATH if present
-    cuda_path = os.environ.get("CUDA_PATH")
-    if cuda_path:
-        cuda_bin = Path(cuda_path) / "bin"
-        if cuda_bin.is_dir():
-            candidates.append(cuda_bin)
-
-    added: list[Path] = []
-    current_path = os.environ.get("PATH", "")
-    path_entries = [p.lower() for p in current_path.split(os.pathsep) if p]
-
-    for bin_dir in candidates:
-        resolved = str(bin_dir.resolve())
-        norm = resolved.lower()
-        if norm not in _REGISTERED_DLL_DIRS:
-            add_dll_dir = getattr(os, "add_dll_directory", None)
-            if callable(add_dll_dir):
-                try:
-                    _DLL_DIR_HANDLES.append(add_dll_dir(resolved))
-                except OSError:
-                    pass
-            _REGISTERED_DLL_DIRS.add(norm)
-            added.append(Path(resolved))
-        if norm not in path_entries:
-            current_path = f"{resolved}{os.pathsep}{current_path}"
-            path_entries.insert(0, norm)
-
-    if added:
-        os.environ["PATH"] = current_path
-
-    return added
+def register_cuda_dll_dirs(extra_dirs: tuple[Path, ...] = ()) -> list[Path]:
+    """Register local NVIDIA CUDA/cuDNN runtime directories via the active platform adapter."""
+    return get_platform_adapter().register_gpu_runtime_dirs(extra_dirs=extra_dirs)
 
 
 def _can_load_shared_lib(names: tuple[str, ...]) -> bool:
@@ -115,30 +50,25 @@ def _can_load_shared_lib(names: tuple[str, ...]) -> bool:
     return False
 
 
-def probe_cuda_status() -> CudaStatus:
+def probe_cuda_status(extra_dirs: tuple[Path, ...] = ()) -> CudaStatus:
     """Detect whether CUDA GPU acceleration is available for Whisper and Sherpa."""
-    register_cuda_dll_dirs()
+    adapter = get_platform_adapter()
+    adapter.register_gpu_runtime_dirs(extra_dirs=extra_dirs)
 
     try:
         gpu_count = int(ctranslate2.get_cuda_device_count())
     except Exception:
         gpu_count = 0
 
-    if sys.platform == "win32":
-        cublas_names = ("cublas64_12.dll",)
-        cudnn_names = ("cudnn_ops64_9.dll", "cudnn_ops_infer64_8.dll")
-    else:
-        cublas_names = ("libcublas.so.12",)
-        cudnn_names = ("libcudnn_ops.so.9", "libcudnn_ops_infer.so.8")
-
-    cublas_ok = _can_load_shared_lib(cublas_names) if gpu_count > 0 else False
-    cudnn_ok = _can_load_shared_lib(cudnn_names) if gpu_count > 0 else False
+    cublas_names, cudnn_names = adapter.cuda_shared_lib_names()
+    cublas_ok = _can_load_shared_lib(cublas_names) if (gpu_count > 0 and cublas_names) else False
+    cudnn_ok = _can_load_shared_lib(cudnn_names) if (gpu_count > 0 and cudnn_names) else False
 
     missing: list[str] = []
     if gpu_count > 0:
-        if not cublas_ok:
+        if cublas_names and not cublas_ok:
             missing.append(cublas_names[0])
-        if not cudnn_ok:
+        if cudnn_names and not cudnn_ok:
             missing.append(cudnn_names[0])
 
     whisper_ready = gpu_count > 0 and cublas_ok and cudnn_ok
@@ -160,6 +90,7 @@ def probe_cuda_status() -> CudaStatus:
         sherpa_cuda_ready=sherpa_ready,
         missing_libs=tuple(missing),
         reason=reason,
+        install_hint=adapter.cuda_install_hint(),
     )
 
 

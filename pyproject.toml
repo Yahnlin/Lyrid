@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lyrid"
+version = "0.2.0.dev0"
+description = "Cross-platform modular ASR, floating desktop lyrics, realtime translation, and offline transcription tool."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "faster-whisper>=1.2.0",
+    "numpy>=2.0.0",
+    "platformdirs>=4.3.0",
+    "PySide6-Essentials>=6.8.0",
+    "sherpa-onnx>=2.0.0",
+]
+
+[project.optional-dependencies]
+cuda = [
+    "nvidia-cublas-cu12; sys_platform == 'win32' or sys_platform == 'linux'",
+    "nvidia-cudnn-cu12; sys_platform == 'win32' or sys_platform == 'linux'",
+]
+macos = [
+    "pyobjc-framework-Cocoa; sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+lyrid = "lyrid.cli:main"
+lyrid-ui = "lyrid.ui.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lyrid"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

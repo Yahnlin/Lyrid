@@ -1,4 +1,4 @@
-"""Lazy-loading, thread-safe model manager for sherpa-onnx and faster-whisper."""
+"""Lazy-loading, thread-safe model manager shared across offline and realtime pipelines."""
 
 from __future__ import annotations
 
@@ -13,12 +13,13 @@ from typing import Any, Callable
 import faster_whisper
 import sherpa_onnx
 
-from .config import MODEL_SPECS, VadConfig, resolve_models_dir
-from .device import (
+from lyrid.platforms.device import (
     DEFAULT_DEVICE,
     resolve_sherpa_provider,
     resolve_whisper_runtime,
 )
+
+from .config import MODEL_SPECS, VadConfig, resolve_models_dir
 
 StatusCallback = Callable[[str], None]
 
@@ -36,12 +37,7 @@ class LoadedModel:
 
 
 class ModelManager:
-    """Manages loading, caching, and explicit unloading of ASR models.
-
-    CLI runs create a manager for the process lifetime; future PySide6 Toolbar
-    can keep a long-lived manager to reuse warm models across jobs and call
-    unload() / unload_all() to free RAM on demand.
-    """
+    """Manages loading, caching, and explicit unloading of ASR models."""
 
     def __init__(self, models_dir: Path | None = None) -> None:
         self.models_dir: Path = resolve_models_dir(models_dir)

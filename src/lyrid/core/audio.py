@@ -14,6 +14,7 @@ import numpy as np
 import sherpa_onnx
 
 from .config import VadConfig
+from .paths import get_runtime_dir
 
 
 @dataclass(frozen=True)
@@ -30,11 +31,20 @@ class TranscriptionCancelled(Exception):
 
 
 def ensure_ffmpeg() -> str:
-    """Verify ffmpeg is available on PATH and return its executable path."""
+    """Locate ffmpeg in local runtime/ first, then fall back to system PATH."""
+    exe_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    runtime_candidates = (
+        get_runtime_dir() / "ffmpeg" / "bin" / exe_name,
+        get_runtime_dir() / "ffmpeg" / exe_name,
+    )
+    for candidate in runtime_candidates:
+        if candidate.is_file():
+            return str(candidate)
+
     ffmpeg_path = shutil.which("ffmpeg")
     if not ffmpeg_path:
         raise RuntimeError(
-            "未在系统 PATH 中找到 ffmpeg，请先安装 FFmpeg 并确保可在命令行调用。"
+            "未在本地 runtime/ 或系统 PATH 中找到 ffmpeg，请先安装 FFmpeg 并确保可在命令行调用。"
         )
     return ffmpeg_path
 

@@ -1,4 +1,4 @@
-"""Configuration, model registry, and path resolution for local ASR models."""
+"""Configuration, model registry, and path resolution for Lyrid ASR models."""
 
 from __future__ import annotations
 
@@ -6,10 +6,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from .device import DEFAULT_DEVICE, DEVICE_CHOICES, validate_device
+from lyrid.platforms.device import DEFAULT_DEVICE, DEVICE_CHOICES, validate_device
 
-PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
-MODELS_DIR: Path = PROJECT_ROOT / "models"
+from .paths import get_app_root, get_models_dir
+
+PROJECT_ROOT: Path = get_app_root()
+MODELS_DIR: Path = get_models_dir()
 
 DEFAULT_MODEL: str = "qwen3"
 DEFAULT_THREADS: int = 6
@@ -84,7 +86,7 @@ class VadConfig:
 
 @dataclass(frozen=True)
 class TranscribeOptions:
-    """User-configurable options shared between CLI and future PySide6 Toolbar."""
+    """User-configurable options shared between CLI and PySide6 UI."""
 
     models: tuple[str, ...] = (DEFAULT_MODEL,)
     threads: int = DEFAULT_THREADS
@@ -108,10 +110,8 @@ class TranscribeOptions:
 
 
 def resolve_models_dir(models_dir: Path | None = None) -> Path:
-    """Return the models root directory, defaulting to <project_root>/models."""
-    if models_dir is None:
-        return MODELS_DIR
-    return Path(models_dir).resolve()
+    """Return the models root directory, honoring explicit overrides and portable mode."""
+    return get_models_dir(override=models_dir)
 
 
 def parse_model_list(raw: str | Iterable[str]) -> tuple[str, ...]:

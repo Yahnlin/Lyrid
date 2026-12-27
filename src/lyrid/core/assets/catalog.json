@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "id": "silero-vad",
+      "kind": "vad",
+      "display_name": "Silero VAD (ONNX)",
+      "rel_path": "vad/silero_vad.onnx",
+      "required_paths": ["vad/silero_vad.onnx"],
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
+      ],
+      "license": "MIT"
+    },
+    {
+      "id": "qwen3",
+      "kind": "asr",
+      "backend": "sherpa",
+      "display_name": "Qwen3-ASR-0.6B (int8)",
+      "rel_path": "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25",
+      "required_paths": [
+        "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/conv_frontend.onnx",
+        "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/encoder.int8.onnx",
+        "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/decoder.int8.onnx",
+        "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25/tokenizer"
+      ],
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2"
+      ],
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "funasr",
+      "kind": "asr",
+      "backend": "sherpa",
+      "display_name": "Fun-ASR-Nano (int8)",
+      "rel_path": "sherpa-onnx-funasr-nano-int8-2025-12-30",
+      "required_paths": [
+        "sherpa-onnx-funasr-nano-int8-2025-12-30/encoder_adaptor.int8.onnx",
+        "sherpa-onnx-funasr-nano-int8-2025-12-30/llm.int8.onnx",
+        "sherpa-onnx-funasr-nano-int8-2025-12-30/embedding.int8.onnx",
+        "sherpa-onnx-funasr-nano-int8-2025-12-30/Qwen3-0.6B"
+      ],
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-funasr-nano-int8-2025-12-30.tar.bz2"
+      ],
+      "license": "MIT"
+    },
+    {
+      "id": "whisper-turbo",
+      "kind": "asr",
+      "backend": "whisper",
+      "display_name": "Whisper large-v3-turbo (CTranslate2)",
+      "rel_path": "whisper/large-v3-turbo",
+      "required_paths": [
+        "whisper/large-v3-turbo/model.bin",
+        "whisper/large-v3-turbo/config.json",
+        "whisper/large-v3-turbo/tokenizer.json"
+      ],
+      "sources": [
+        "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+        "https://hf-mirror.com/mobiuslabsgmbh/faster-whisper-large-v3-turbo"
+      ],
+      "license": "MIT"
+    },
+    {
+      "id": "whisper-v3",
+      "kind": "asr",
+      "backend": "whisper",
+      "display_name": "Whisper large-v3 (CTranslate2)",
+      "rel_path": "whisper/large-v3",
+      "required_paths": [
+        "whisper/large-v3/model.bin",
+        "whisper/large-v3/config.json",
+        "whisper/large-v3/tokenizer.json"
+      ],
+      "sources": [
+        "https://huggingface.co/Systran/faster-whisper-large-v3",
+        "https://hf-mirror.com/Systran/faster-whisper-large-v3"
+      ],
+      "license": "MIT"
+    }
+  ]
+}

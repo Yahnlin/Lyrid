@@ -1,6 +1,7 @@
-"""Core local multi-model ASR engine shared by CLI and future PySide6 Toolbar."""
+"""Lyrid — cross-platform modular ASR, desktop lyrics, and translation toolkit."""
 
-from .config import (
+from lyrid.core import (
+    APP_NAME,
     DEFAULT_BEAM_SIZE,
     DEFAULT_CUDA_BATCH_SIZE,
     DEFAULT_MODEL,
@@ -11,35 +12,33 @@ from .config import (
     PROJECT_ROOT,
     SHERPA_MODELS,
     WHISPER_MODELS,
+    LoadedModel,
+    ModelManager,
     ModelSpec,
     TranscribeOptions,
+    TranscriptSegment,
+    TranscriptionCallbacks,
+    TranscriptionResult,
     VadConfig,
     parse_model_list,
     resolve_models_dir,
+    transcribe_file,
+    transcribe_files,
 )
-from .device import (
+from lyrid.platforms import (
     CUDA_INSTALL_HINT,
     DEFAULT_DEVICE,
     DEVICE_CHOICES,
     CudaStatus,
+    PlatformCapabilities,
+    get_platform_adapter,
     probe_cuda_status,
-    register_cuda_dll_dirs,
-    resolve_sherpa_provider,
-    resolve_whisper_runtime,
-    validate_device,
-)
-from .models import LoadedModel, ModelManager
-from .transcriber import (
-    TranscriptSegment,
-    TranscriptionCallbacks,
-    TranscriptionResult,
-    format_segment_line,
-    format_timestamp,
-    transcribe_file,
-    transcribe_files,
 )
 
+__version__ = "0.2.0.dev0"
+
 __all__ = [
+    "APP_NAME",
     "CUDA_INSTALL_HINT",
     "DEFAULT_BEAM_SIZE",
     "DEFAULT_CUDA_BATCH_SIZE",
@@ -57,20 +56,17 @@ __all__ = [
     "LoadedModel",
     "ModelManager",
     "ModelSpec",
+    "PlatformCapabilities",
     "TranscribeOptions",
     "TranscriptSegment",
     "TranscriptionCallbacks",
     "TranscriptionResult",
     "VadConfig",
-    "format_segment_line",
-    "format_timestamp",
+    "__version__",
+    "get_platform_adapter",
     "parse_model_list",
     "probe_cuda_status",
-    "register_cuda_dll_dirs",
     "resolve_models_dir",
-    "resolve_sherpa_provider",
-    "resolve_whisper_runtime",
     "transcribe_file",
     "transcribe_files",
-    "validate_device",
 ]

@@ -2,13 +2,27 @@
 .venv/
 venv/
 
-# Local model assets & archives
+# Local model assets, runtimes & archives (zero-binary repository)
 models/
+runtime/
 ASR/
 *.tar.bz2
+*.tar.gz
+*.zip
 *.onnx
 *.onnx.data
 *.bin
+*.part
+
+# Runtime logs & local user config
+logs/
+settings.json
+
+# Build / packaging artifacts
+build/
+dist/
+*.egg-info/
+*.spec
 
 # Python caches
 __pycache__/

@@ -161,7 +161,6 @@ def transcribe_file(
         if cb.on_status:
             cb.on_status(f"任务已取消: {media_path.name}")
     finally:
-        # Explicitly drop decoded audio reference as soon as this file completes.
         cached_samples = None
         if own_manager:
             mgr.unload_all()
